@@ -7,7 +7,8 @@ import { users } from "../db/schema.js";
 ============================================================ */
 
 const MAX_EMAIL_LENGTH = 254; // ตาม RFC 5321
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_LOCAL_LENGTH = 64;   // ส่วนหน้า @ ตาม RFC 5321
+const EMAIL_RE = /^[a-z0-9._%+-]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 
 /// แปลงอีเมลเป็นรูปแบบมาตรฐาน (ใช้กับค่าที่ตรวจแล้วว่าเป็น string)
 export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
@@ -17,6 +18,9 @@ export function parseEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const email = normalizeEmail(value);
   if (!email || email.length > MAX_EMAIL_LENGTH || !EMAIL_RE.test(email)) return null;
+  const local = email.slice(0, email.indexOf("@"));
+  // ห้ามยาวเกิน 64, ขึ้นต้น/ลงท้ายด้วยจุด, หรือมีจุดติดกัน
+  if (local.length > MAX_LOCAL_LENGTH || local.startsWith(".") || local.endsWith(".") || local.includes("..")) return null;
   return email;
 }
 

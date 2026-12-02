@@ -17,6 +17,7 @@ import {
 import crypto from "crypto";
 import { emptyToNull, toNumericOrNull, toIntOrNull } from "../helper/null.js";
 import { parseEmail, userEmailEquals } from "../helper/email.js";
+import { validatePassword } from "../helper/password.js";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -41,7 +42,6 @@ function sanitizeUser<T extends { password?: unknown }>(u: T): Omit<T, "password
 const isUniqueViolation = (e: any): boolean => e?.code === "23505" || e?.cause?.code === "23505";
 
 /// ─── ตัวช่วยฝั่ง OTP / validation ──────────
-const MIN_PASSWORD_LENGTH = 6; // ให้ตรงกับ Flutter
 const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 
 // hash จำลองไว้ใช้ตอน bcrypt.compare กรณีไม่พบ user → ใช้เวลาเท่ากัน เดาไม่ได้ว่าอีเมลมีในระบบหรือไม่
@@ -294,10 +294,17 @@ authRouter.post("/signup/verify_and_register",
         // ตรวจข้อมูลจำเป็นก่อน (ยังไม่ใช้ OTP ถ้าข้อมูลไม่ครบ)
         if (
           !payload || !email ||
-          typeof payload.password !== "string" || payload.password.length < MIN_PASSWORD_LENGTH
+          typeof payload.password !== "string"
         ) {
             safeUnlink(req.file?.path);
-            return res.status(400).json({ message: "ข้อมูลไม่ครบถ้วนหรือรหัสผ่านสั้นเกินไป" });
+            return res.status(400).json({ message: "ข้อมูลไม่ครบถ้วน" });
+        }
+
+        // ตรวจรูปแบบรหัสผ่าน
+        const pwError = validatePassword(payload.password);
+        if (pwError) {
+            safeUnlink(req.file?.path);
+            return res.status(400).json({ message: pwError });
         }
 
         // ตรวจสอบ OTP (ต้อง await และต้องเป็น OTP ของการสมัครสมาชิกเท่านั้น)
@@ -514,8 +521,9 @@ authRouter.post("/login/reset_password/verify_and_reset", async (req: Request, r
       return res.status(400).json({ message: "ข้อมูลไม่ครบถ้วน" });
     }
 
-    if (new_password.length < MIN_PASSWORD_LENGTH) {
-      return res.status(400).json({ message: `รหัสผ่านต้องมีอย่างน้อย ${MIN_PASSWORD_LENGTH} ตัวอักษร` });
+    const pwError = validatePassword(new_password);
+    if (pwError) {
+      return res.status(400).json({ message: pwError });
     }
 
     const otpResult = await verifyOTP({ email, otp, hash, purpose: "reset_password" });
@@ -728,6 +736,11 @@ authRouter.put("/profile/reset_password", auth, async (req: AuthRequest, res: Re
 
     if (!current_password || !new_password) {
       return res.status(400).json({ message: "ข้อมูลไม่ครบถ้วน" });
+    }
+
+    const pwError = validatePassword(new_password);
+    if (pwError) {
+      return res.status(400).json({ message: pwError });
     }
 
     const [existingUser] = await db
