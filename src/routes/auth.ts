@@ -387,7 +387,7 @@ authRouter.post("/signup/verify_and_register",
 ============================================================ */
 
 /// ── เช็ค email + password >> ส่ง OTP ไปที่ email ──────────────────────────────────────
-authRouter.post("/login", async (req: Request, res: Response) => {
+authRouter.post("/login/send_otp", async (req: Request, res: Response) => {
   try {
 
     // รับ Email และ Password
@@ -426,7 +426,7 @@ authRouter.post("/login", async (req: Request, res: Response) => {
 });
 
 
-/// ── ขอ OTP Login ใหม่ (ต้องแนบ hash เดิมที่ได้จาก /login มาด้วย) ──────────────
+/// ── ขอ OTP Login ใหม่ (ต้องแนบ hash เดิมที่ได้จาก /login/send_otp มาด้วย) ──────────────
 authRouter.post("/login/resend_otp", async (req: Request, res: Response) => {
   try {
     const email = parseEmail(req.body.email);
@@ -450,7 +450,7 @@ authRouter.post("/login/resend_otp", async (req: Request, res: Response) => {
 
 
 /// ── ตรวจสอบ OTP (Login) ──────────────────────────────────────
-authRouter.post("/login/verify_otp", async (req: Request, res: Response) => {
+authRouter.post("/login/verify_and_login", async (req: Request, res: Response) => {
     try {
         const email = parseEmail(req.body.email);
         const { otp, hash } = req.body;
@@ -487,7 +487,7 @@ authRouter.post("/login/verify_otp", async (req: Request, res: Response) => {
 
 
 /// ── Reset Password ด้วย Email >> ส่ง OTP ──────────────────────
-authRouter.post("/login/reset_password/send_otp", async (req: Request, res: Response) => {
+authRouter.post("/reset_password/send_otp", async (req: Request, res: Response) => {
   try {
     const email = parseEmail(req.body.email);
     if (!email) return res.status(400).json({ message: "รูปแบบอีเมลไม่ถูกต้อง" });
@@ -511,7 +511,7 @@ authRouter.post("/login/reset_password/send_otp", async (req: Request, res: Resp
 
 
 /// ── Reset Password ด้วย Email >> ยืนยัน OTP และเปลี่ยนรหัสผ่าน ──────────────────────
-authRouter.post("/login/reset_password/verify_and_reset", async (req: Request, res: Response) => {
+authRouter.post("/reset_password/verify_and_reset", async (req: Request, res: Response) => {
   try {
 
     const email = parseEmail(req.body.email);
@@ -568,7 +568,7 @@ authRouter.post("/login/reset_password/verify_and_reset", async (req: Request, r
 ============================================================ */
 
 /// ── เรียกข้อมูล User ที่กำลัง Login อยู่ ──────────────────────────────────────
-authRouter.get("/user_data", auth, async (req: AuthRequest, res) => {
+authRouter.get("/me", auth, async (req: AuthRequest, res) => {
     try {
         // เช็กว่า middleware ส่ง user มาให้หรือไม่
         if (!req.user) {
@@ -729,7 +729,7 @@ authRouter.put("/update_user",
 
 
 /// ── Reset Password (ยืนยันด้วยรหัสผ่านปัจจุบัน, ต้อง login) ──────────
-authRouter.put("/profile/reset_password", auth, async (req: AuthRequest, res: Response) => {
+authRouter.put("/change_password", auth, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!;
     const { current_password, new_password } = req.body;
@@ -1004,7 +1004,7 @@ authRouter.get("/search_users", auth, requireAdmin, async (req: AuthRequest, res
 
 
 // ── สำหรับ admin >> อนุมัติ user ──────────────────────────────────────────────
-authRouter.put("/approved_user/:userId", auth, async (req: AuthRequest, res: Response) => {
+authRouter.put("/approve_user/:userId", auth, async (req: AuthRequest, res: Response) => {
   try {
     const adminId = req.user!;
     const userId  = parseInt(req.params["userId"] as string);
@@ -1095,7 +1095,7 @@ authRouter.put("/approved_user/:userId", auth, async (req: AuthRequest, res: Res
 
 
 // ── สำหรับ admin >> ยกเลิกการอนุมัติ user ──────────────────────────────────────────────
-authRouter.put("/revoke_approval_user/:userId", auth, async (req: AuthRequest, res: Response) => {
+authRouter.put("/revoke_user/:userId", auth, async (req: AuthRequest, res: Response) => {
   try {
     const adminId = req.user!;
     const userId  = parseInt(req.params["userId"] as string);

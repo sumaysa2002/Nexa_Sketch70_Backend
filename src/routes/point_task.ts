@@ -865,7 +865,7 @@ point_task_Router.delete("/delete_point/:point_id",
 
 
 /// ── รายการหมุดที่ถูกลบของโครงการ (ลบหมุด ไม่ลบโครงการ) เรียงจากลบล่าสุด >> เก่าสุด ──────────────────
-point_task_Router.get("/deleted_point/:project_id",
+point_task_Router.get("/deleted_points/:project_id",
   auth,
   async (req: AuthRequest, res: Response) => {
     try {
