@@ -24,7 +24,7 @@ export async function purgeExpiredTrash(): Promise<void> {
     for (const { id } of expiredProjects) {
       try {
         await db.delete(projects).where(eq(projects.id, id));
-        const dir = path.join("uploads", "point", String(id));
+        const dir = path.join("uploads", "project", String(id));
         if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
         console.log(`[PURGE] project ${id}`);
       } catch (e) {
@@ -42,7 +42,7 @@ export async function purgeExpiredTrash(): Promise<void> {
     for (const p of expiredPoints) {
       try {
         await db.delete(points).where(eq(points.id, p.id));
-        const dir = path.join("uploads", "point", String(p.project_id), String(p.id));
+        const dir = path.join("uploads", "project", String(p.project_id), String(p.id));
         if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
         console.log(`[PURGE] point ${p.id}`);
       } catch (e) {

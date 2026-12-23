@@ -13,9 +13,9 @@ import {
 import { sql } from "drizzle-orm";
 
 /* =======================
-   USERS TABLE
+   APP USER TABLE
 ======================= */
-export const users = pgTable("users", {
+export const users = pgTable("app_user", {
 
   id:             serial("id").primaryKey(),
 
@@ -39,26 +39,26 @@ export const users = pgTable("users", {
 
 },
 // อีเมลห้ามซ้ำแบบไม่สนตัวพิมพ์เล็ก/ใหญ่
-(t) => [uniqueIndex("users_email_lower_idx").on(sql`lower(${t.email})`)]
+(t) => [uniqueIndex("app_user_email_lower_idx").on(sql`lower(${t.email})`)]
 );
 
 /* =======================
-   USERS HISTORY TABLE
+   USER HISTORY TABLE
 ======================= */
-export const usersHistory = pgTable("users_history", {
+export const usersHistory = pgTable("user_history", {
 
   id:                              serial("id").primaryKey(),
 
-  user_id:                         integer("user_id").notNull(),                                          // FK → users.id
+  user_id:                         integer("user_id").notNull(),                                          // FK → app_user.id
 
-  user_create:                     integer("user_create"),                                                // users.id
+  user_create:                     integer("user_create"),                                                // app_user.id
   time_user_create:                timestamp("time_user_create", { withTimezone: true }),
 
-  admin_approved_user:             integer("admin_approved_user"),                                        // users.id ของ admin ที่เป็นคนอนุมัติ user
+  admin_approved_user:             integer("admin_approved_user"),                                        // app_user.id ของ admin ที่เป็นคนอนุมัติ user
   time_admin_approved_user:        timestamp("time_admin_approved_user", { withTimezone: true }),
 
   admin_revoke_approval_user:      integer("admin_revoke_approval_user"),
-  time_admin_revoke_approval_user: timestamp("time_admin_revoke_approval_user", { withTimezone: true }),  // users.id ของ admin ที่เป็นคนถอนการอนุมัติ user
+  time_admin_revoke_approval_user: timestamp("time_admin_revoke_approval_user", { withTimezone: true }),  // app_user.id ของ admin ที่เป็นคนถอนการอนุมัติ user
 
   user_updated:                    integer("user_updated"),
   time_user_updated:               timestamp("time_user_updated", { withTimezone: true }),
@@ -69,10 +69,10 @@ export const usersHistory = pgTable("users_history", {
 });
 
 /* =======================
-   USER SESSIONS TABLE
+   USER SESSION TABLE
    1 แถว = 1 การ login (1 เครื่อง) ของ user
 ======================= */
-export const userSessions = pgTable("user_sessions", {
+export const userSessions = pgTable("user_session", {
 
   token_hash:     text("token_hash").primaryKey(),                                                     // SHA-256 (hex) ของ token
   user_id:        integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -80,15 +80,15 @@ export const userSessions = pgTable("user_sessions", {
   last_seen_at:   timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),            // ใช้งานล่าสุด
   revoked_at:     timestamp("revoked_at", { withTimezone: true }),                                     // มีค่า = token ถูกเพิกถอนแล้ว
 },
-(t) => [index("user_sessions_user_idx").on(t.user_id)]
+(t) => [index("user_session_user_idx").on(t.user_id)]
 );
 
 /* =======================
-   OTP CHALLENGES TABLE
+   OTP CHALLENGE TABLE
    เก็บสถานะ OTP ฝั่ง server (ใช้ได้ครั้งเดียว / จำกัดจำนวนครั้งที่เดา / ผูกกับ purpose)
    ทุกครั้งที่ระบบส่ง OTP จะเพิ่ม 1 แถวในตาราง
 ======================= */
-export const otpChallenges = pgTable("otp_challenges", {
+export const otpChallenges = pgTable("otp_challenge", {
     id:          text("id").primaryKey(),                                   // random 32 bytes (hex) >> เป็น Ref OTP
     email:       text("email").notNull(),                                   
     purpose:     text("purpose").notNull(),                                 // signup | login | reset_password
@@ -99,7 +99,7 @@ export const otpChallenges = pgTable("otp_challenges", {
     verified_at: timestamp("verified_at", { withTimezone: true }),          // ยืนยันสำเร็จเมื่อไร (ใช้รีเซ็ตการนับโควตาขอ OTP)
     created_at:  timestamp("created_at", { withTimezone: true }).notNull().defaultNow(), // เวลาสร้าง ใช้คำนวณ cooldown 60 วินาที และโควตาต่อชั่วโมง
   },
-  (t) => [index("otp_challenges_email_purpose_idx").on(t.email, t.purpose, t.created_at)]
+  (t) => [index("otp_challenge_email_purpose_idx").on(t.email, t.purpose, t.created_at)]
 );
 
 
@@ -119,9 +119,9 @@ export type OtpChallenge = typeof otpChallenges.$inferSelect;
 
 
 /* =======================
-   PROJECTS TABLE
+   PROJECT TABLE
 ======================= */
-export const projects = pgTable("projects", {
+export const projects = pgTable("project", {
 
   id:                serial("id").primaryKey(),
 
@@ -145,21 +145,21 @@ export const projects = pgTable("projects", {
   client_uuid:       uuid("client_uuid").unique(),       // idempotency key จาก client (กันโครงการซ้ำตอน sync)
 
   deleted_at:        timestamp("deleted_at", { withTimezone: true }),   // null = โครงการยังไม่ถูกลบ | มีค่า = อยู่ในประวัติการลบ (ลบถาวรเมื่อครบ 30 วัน)
-  deleted_by:        integer("deleted_by"),                             // users.id ของผู้ลบ
+  deleted_by:        integer("deleted_by"),                             // app_user.id ของผู้ลบ
 
 },
-(t) => [index("projects_deleted_at_idx").on(t.deleted_at)]
+(t) => [index("project_deleted_at_idx").on(t.deleted_at)]
 );
 
 /* =======================
-   PROJECT MEMBERS TABLE
+   PROJECT MEMBER TABLE
 ======================= */
-export const projectMembers = pgTable("project_members", {
+export const projectMembers = pgTable("project_member", {
 
   id:               serial("id").primaryKey(),
 
-  project_id:       integer("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),         // FK → projects.id
-  user_id:          integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),            // FK → users.id
+  project_id:       integer("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),         // FK → project.id
+  user_id:          integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),            // FK → app_user.id
 
   time_add_members: timestamp("time_add_members", { withTimezone: true,}).notNull(),
   
@@ -172,18 +172,18 @@ export const projectHistory = pgTable("project_history", {
 
   id:         serial("id").primaryKey(),
 
-  project_id: integer("project_id").notNull(),                                         // FK → projects.id
+  project_id: integer("project_id").notNull(),                                         // FK → project.id
 
-  project_user_creator:  integer("project_user_creator"),                              // users.id
+  project_user_creator:  integer("project_user_creator"),                              // app_user.id
   project_time_created:  timestamp("project_time_created", { withTimezone: true }),
 
-  project_user_updated:  integer("project_user_updated"),                              // users.id
+  project_user_updated:  integer("project_user_updated"),                              // app_user.id
   project_time_updated:  timestamp("project_time_updated", { withTimezone: true }),
 
-  project_user_delete:   integer("project_user_delete"),                               // users.id
+  project_user_delete:   integer("project_user_delete"),                               // app_user.id
   project_time_delete:   timestamp("project_time_delete",   { withTimezone: true }),
 
-  project_user_restore:  integer("project_user_restore"),                              // users.id
+  project_user_restore:  integer("project_user_restore"),                              // app_user.id
   project_time_restore:  timestamp("project_time_restore",  { withTimezone: true }),
   
 });
@@ -205,13 +205,13 @@ export type NewProjectHistory = typeof projectHistory.$inferInsert;
 
 
 /* =======================
-   Points TABLE
+   Point TABLE
 ======================= */
-export const points = pgTable("points", {
+export const points = pgTable("point", {
 
   id:                  serial("id").primaryKey(),
 
-  project_id:          integer("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),                           // FK → projects.id
+  project_id:          integer("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),                           // FK → project.id
   point_name:          text("point_name").notNull(),
 
   northing:             numeric("northing", { precision: 10, scale: 3 }),
@@ -258,18 +258,18 @@ export const points = pgTable("points", {
   draw_img:             text("draw_img"),                                       // projectID_pointID_9_draw_img_{timestamp}.jpg
   details_img:          text("details_img"),                                    // projectID_pointID_10_details_img_{timestamp}.jpg
 
-  survey_technician: integer("survey_technician"),                              // users.id
-  survey_qc:         integer("survey_qc"),                                      // users.id
+  survey_technician: integer("survey_technician"),                              // app_user.id
+  survey_qc:         integer("survey_qc"),                                      // app_user.id
 
   point_note:      text("point_note"),
 
   client_uuid:     uuid("client_uuid").unique(),                                // idempotency key จาก client (กันหมุดซ้ำตอน sync)
 
   deleted_at:      timestamp("deleted_at", { withTimezone: true }),             // null = หมุดรังวัดยังไม่ถูกลบ | มีค่า = อยู่ในประวัติการลบ (ลบถาวรเมื่อครบ 30 วัน)
-  deleted_by:      integer("deleted_by"),                                       // users.id ของผู้ลบ
+  deleted_by:      integer("deleted_by"),                                       // app_user.id ของผู้ลบ
 
 },
-(t) => [index("points_deleted_at_idx").on(t.deleted_at)]
+(t) => [index("point_deleted_at_idx").on(t.deleted_at)]
 );
 
 /* =======================

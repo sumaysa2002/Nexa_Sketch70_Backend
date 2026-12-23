@@ -62,7 +62,7 @@ const IMAGE_FIELD_INDEX: Record<ImageField, number> = Object.fromEntries(
 ) as Record<ImageField, number>;
 
 // ── สร้างโฟลเดอร์ temp >> เก็บรูปยังไม่รู้ point_id ─────────
-const tempDir = "uploads/point/temp";
+const tempDir = "uploads/project/temp";
 if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
 
 // ─── อนุญาตเฉพาะไฟล์ประเภทรูปภาพเท่านั้น (ตรวจทั้ง mimetype และนามสกุลไฟล์) ────
@@ -423,8 +423,8 @@ point_task_Router.post("/create_point",
         const pointId = newPoint.id;
         const time   = Date.now();
 
-        // ── 2. สร้างโฟเดอร์ uploads/point/{project_id}/{point_id} ──
-        const pointDir = `uploads/point/${projectId}/${pointId}`;
+        // ── 2. สร้างโฟเดอร์ uploads/project/{project_id}/{point_id} ──
+        const pointDir = `uploads/project/${projectId}/${pointId}`;
         if (!fs.existsSync(pointDir)) {
           fs.mkdirSync(pointDir, { recursive: true });
         }
@@ -710,7 +710,7 @@ point_task_Router.put("/update_point/:point_id",
         }
 
         // ── จัดการรูปภาพ ─────────────────────────────────────
-        const pointDir = `uploads/point/${projectId}/${pointId}`;
+        const pointDir = `uploads/project/${projectId}/${pointId}`;
         if (!fs.existsSync(pointDir)) {
           fs.mkdirSync(pointDir, { recursive: true });
         }
@@ -886,7 +886,7 @@ point_task_Router.get("/deleted_points/:project_id",
           ...getTableColumns(points),
           draw_data_json:    pointDataJson.draw_data_json,
           details_data_json: pointDataJson.details_data_json,
-          deleted_by_name:   sql<string | null>`(SELECT concat_ws(' ', u.title_name, u.first_name, u.last_name) FROM users u WHERE u.id = ${points.deleted_by})`,
+          deleted_by_name:   sql<string | null>`(SELECT concat_ws(' ', u.title_name, u.first_name, u.last_name) FROM ${users} u WHERE u.id = ${points.deleted_by})`,
           purge_at:          purgeAtSql(points.deleted_at),
           days_left:         daysLeftSql(points.deleted_at),
         })
@@ -1068,7 +1068,7 @@ point_task_Router.delete("/purge_all_points/:project_id",
 /* ============================================================
    ส่งไฟล์รูปของ Point (ต้อง login + มีสิทธิ์เข้าถึงโครงการ) 
 ============================================================ */
-const POINT_UPLOAD_ROOT = path.resolve("uploads", "point");
+const PROJECT_UPLOAD_ROOT = path.resolve("uploads", "project");
 
 point_task_Router.get("/image/:project_id/:point_id/:filename",
   auth,
@@ -1116,7 +1116,7 @@ point_task_Router.get("/image/:project_id/:point_id/:filename",
         return;
       }
 
-      const filePath = path.join(POINT_UPLOAD_ROOT, String(projectId), String(pointId), filename);
+      const filePath = path.join(PROJECT_UPLOAD_ROOT, String(projectId), String(pointId), filename);
 
       res.set("Cache-Control", "private, max-age=300");
       res.set("X-Content-Type-Options", "nosniff");

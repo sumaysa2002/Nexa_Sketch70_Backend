@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { auth, requireAdmin, type AuthRequest } from "../middleware/auth.js";
-import { projects, projectMembers, projectHistory, users, usersHistory } from "../db/schema.js";
+import { projects, projectMembers, projectHistory, users, usersHistory, points } from "../db/schema.js";
 import type { NewProject, Project } from "../db/schema.js";
 import { db } from "../db/index.js";
 import { sql } from "drizzle-orm";
@@ -583,10 +583,10 @@ taskRouter.get("/deleted_projects", auth, requireAdmin, async (req: AuthRequest,
 
         deleted_at:           projects.deleted_at,
         deleted_by:           projects.deleted_by,
-        deleted_by_name:      sql<string | null>`(SELECT concat_ws(' ', u.title_name, u.first_name, u.last_name) FROM users u WHERE u.id = ${projects.deleted_by})`,
+        deleted_by_name:      sql<string | null>`(SELECT concat_ws(' ', u.title_name, u.first_name, u.last_name) FROM ${users} u WHERE u.id = ${projects.deleted_by})`,
         purge_at:             purgeAtSql(projects.deleted_at),
         days_left:            daysLeftSql(projects.deleted_at),
-        point_count:          sql<number>`(SELECT count(*)::int FROM points p WHERE p.project_id = ${projects.id} AND p.deleted_at IS NULL)`,
+        point_count:          sql<number>`(SELECT count(*)::int FROM ${points} p WHERE p.project_id = ${projects.id} AND p.deleted_at IS NULL)`,
       })
       .from(projects)
       .innerJoin(projectHistory, eq(projectHistory.project_id, projects.id))
